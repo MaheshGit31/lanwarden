@@ -1,7 +1,23 @@
+name: lanwarden
 services:
   lanwarden:
-    build: .
-    # image: ghcr.io/you/lanwarden:latest   # if you push the built image to a registry instead
+    image: ghcr.io/maheshgit31/lanwarden:latest
+    # build: .                # use this instead of image: to build locally from source
+    x-casaos:
+      architectures:
+        - amd64
+        - arm64
+      main: lanwarden
+      author: MaheshGit31
+      icon: https://raw.githubusercontent.com/MaheshGit31/lanwarden/main/icon.svg
+      title:
+        en_us: LANWarden
+      category: Network
+      port_map: "8420"
+      description:
+        en_us: Self-hosted network monitoring - device discovery, identification, timeline and internet blocking.
+      tagline:
+        en_us: Know every device on your network.
     container_name: lanwarden
     restart: unless-stopped
     network_mode: host        # required: it must see raw ARP/traffic on your real LAN, not a Docker bridge
