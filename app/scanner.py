@@ -114,6 +114,18 @@ def reverse_dns(ip, timeout=1.5):
         return ""
 
 
+def oui_vendor(mac):
+    """Best-effort manufacturer name from the MAC's OUI (vendor) prefix, using
+    the manuf database scapy already ships - no extra dependency, no network
+    call, and it works for every device (not just ones that happen to send a
+    DHCP vendor class or an identifiable hostname)."""
+    try:
+        vendor = conf.manufdb._get_manuf(mac)
+    except Exception:
+        return ""
+    return "" if vendor.lower() == mac.lower() else vendor
+
+
 def port_scan(ip, ports=COMMON_PORTS, timeout=0.4):
     open_ports = []
     for port in ports:
@@ -143,19 +155,23 @@ def scan_once(db, mdns_names=None, dhcp_vendor=None):
         for mac, ip in replies.items():
             seen_macs.add(mac)
             existing = db.device(mac)
-            hostname = reverse_dns(ip) or mdns_names.get(mac, {}).get("hostname", "")
+            hostname = (
+                reverse_dns(ip) or mdns_names.get(mac, {}).get("hostname", "")
+                or (existing or {}).get("hostname", "")
+            )
+            vendor = dhcp_vendor.get(mac, "") or oui_vendor(mac) or (existing or {}).get("vendor", "")
             open_ports = port_scan(ip)
             services = mdns_names.get(mac, {}).get("services", [])
             guess = identify(
                 hostname=hostname,
-                vendor=dhcp_vendor.get(mac, ""),
+                vendor=vendor,
                 services=[*services, *(COMMON_PORTS[p] for p in open_ports)],
                 is_gateway=(ip == gw),
             )
             now = time.time()
             fields = {
-                "ip": ip, "hostname": hostname or (existing or {}).get("hostname", ""),
-                "vendor": dhcp_vendor.get(mac, (existing or {}).get("vendor", "")),
+                "ip": ip, "hostname": hostname,
+                "vendor": vendor,
                 "ports": __import__("json").dumps(open_ports),
                 "services": __import__("json").dumps(services),
                 "last_seen": now, **guess,

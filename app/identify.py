@@ -18,7 +18,7 @@ CATEGORY_RULES = [
     (r"bravia|roku|chromecast|fire ?tv|apple ?tv|smart ?tv|\btv\b|_googlecast|vizio", "tv"),
     (r"macbook|imac|laptop|desktop|windows|-pc\b|thinkpad|surface|_smb\.", "computer"),
     (r"nas\b|synology|qnap|unraid|truenas|proxmox|server|raspberry", "server"),
-    (r"espressif|tuya|shelly|tasmota|sonoff|esp[-_]|smart ?plug|\bbulb\b|hue|wemo|meross|kasa", "smart_home"),
+    (r"espressif|tuya|shelly|tasmota|sonoff|esp[-_]|smart ?plug|\bbulb\b|hue|wemo|meross|kasa|philips ?lighting", "smart_home"),
     (r"eero|netgear|tp-link|ubiquiti|mikrotik|arris|linksys|router|gateway|access ?point", "router"),
 ]
 
@@ -26,6 +26,8 @@ KNOWN_BRANDS = [
     "Apple", "Samsung", "Google", "Amazon", "Sony", "LG", "Microsoft", "Nintendo",
     "HP", "Dell", "Lenovo", "Sonos", "Roku", "TP-Link", "Netgear", "Ubiquiti",
     "Espressif", "Raspberry Pi", "Intel", "Vizio", "Canon", "Epson", "Brother",
+    "Xiaomi", "Belkin", "Nest", "Ring", "Philips", "Logitech", "D-Link", "Cisco",
+    "Asus", "Huawei", "Synology", "QNAP", "Ecobee", "Wyze", "Zyxel", "Xerox",
 ]
 
 
