@@ -15,10 +15,7 @@ services:
       - LANWARDEN_SCAN_INTERVAL=60
       - LANWARDEN_PORT=8420
     volumes:
-      - lanwarden-data:/data
-
-volumes:
-  lanwarden-data:
+      - /DATA/AppData/lanwarden:/data
 
 x-casaos:
   id: io.github.maheshgit31.lanwarden
