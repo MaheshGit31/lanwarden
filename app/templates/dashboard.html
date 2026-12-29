@@ -6,7 +6,7 @@
    data-category="{{ d.type or d.auto_type or 'unknown' }}"
    data-online="{{ '1' if d.online else '0' }}" data-blocked="{{ '1' if d.blocked else '0' }}">
   <span class="dot {{ 'on' if d.online else 'off' }}"></span>
-  <span class="resp-icon" style="--accent: {{ d | catcolor }}">{{ d | icon }}</span>
+  <span class="resp-icon" style="--accent: {{ d | catcolor }}">{{ lucide(d | icon, 20) }}</span>
   <span class="resp-main">
     <div class="resp-name">{{ d.name or d.hostname or d.ip or d.mac }}</div>
     <div class="resp-preview">{{ d.ip or 'no IP' }} &middot; last seen {{ d.last_seen | ago }}</div>
@@ -15,7 +15,7 @@
     {% if d.blocked %}<span class="badge blocked">Blocked</span>{% endif %}
     {% if pending %}<span class="badge pending">Needs review</span>{% endif %}
     <span class="badge">{{ (d.type or d.auto_type or 'unknown') | replace('_',' ') }}</span>
-    {% if pending %}<span class="confirm-btn" title="Looks right">&#10003;</span>{% endif %}
+    {% if pending %}<span class="confirm-btn" title="Looks right">{{ lucide('check', 15) }}</span>{% endif %}
   </span>
 </a>
 {% endmacro %}
@@ -31,16 +31,16 @@
 </div>
 
 <div class="chip-row-wrap" data-filter-chips=".device-row-item">
-  <div class="chip-arrow left hidden">&#8249;</div>
+  <div class="chip-arrow left hidden">{{ lucide('chevron-left', 15) }}</div>
   <div class="chip-row">
     <div class="chip active" data-value="">All</div>
     <div class="chip" data-value="online">Online</div>
     <div class="chip" data-value="blocked">Blocked</div>
     {% for c in categories %}
-    <div class="chip" data-value="{{ c.value }}">{{ c.icon }} {{ c.label }}</div>
+    <div class="chip" data-value="{{ c.value }}"><span class="chip-icon">{{ c.svg | safe }}</span> {{ c.label }}</div>
     {% endfor %}
   </div>
-  <div class="chip-arrow right hidden">&#8250;</div>
+  <div class="chip-arrow right hidden">{{ lucide('chevron-right', 15) }}</div>
 </div>
 
 {% set pending_devices = devices | selectattr("confirmed", "equalto", 0) | list %}
@@ -66,8 +66,10 @@
 {% block scripts %}
 <script>
 const CATEGORY_META = {{ categories | tojson }};
-const ICONS = Object.fromEntries(CATEGORY_META.map(c => [c.value, c.icon]));
+const ICON_SVG = Object.fromEntries(CATEGORY_META.map(c => [c.value, c.svg]));
 const COLORS = Object.fromEntries(CATEGORY_META.map(c => [c.value, c.color]));
+const UNKNOWN_SVG = {{ lucide('help', 20) | tojson }};
+const CHECK_SVG = {{ lucide('check', 15) | tojson }};
 
 function timeAgo(ts) {
   if (!ts) return "never";
@@ -80,7 +82,7 @@ function timeAgo(ts) {
 
 function rowHtml(d, pending) {
   const cat = d.type || d.auto_type || "unknown";
-  const icon = ICONS[cat] || "\u2753";
+  const icon = ICON_SVG[cat] || UNKNOWN_SVG;
   const color = COLORS[cat] || "#647A91";
   return `<a class="resp-card device-row-item" href="/device/${d.mac}" data-mac="${d.mac}"
       data-category="${cat}" data-online="${d.online ? 1 : 0}" data-blocked="${d.blocked ? 1 : 0}">
@@ -94,7 +96,7 @@ function rowHtml(d, pending) {
       ${d.blocked ? '<span class="badge blocked">Blocked</span>' : ""}
       ${pending ? '<span class="badge pending">Needs review</span>' : ""}
       <span class="badge">${cat.replace("_", " ")}</span>
-      ${pending ? '<span class="confirm-btn" title="Looks right">&#10003;</span>' : ""}
+      ${pending ? `<span class="confirm-btn" title="Looks right">${CHECK_SVG}</span>` : ""}
     </span>
   </a>`;
 }

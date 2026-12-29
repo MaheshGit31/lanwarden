@@ -14,7 +14,7 @@
   {% for d in u.devices %}
   <a class="resp-card" href="/device/{{ d.mac }}">
     <span class="dot {{ 'on' if d.online else 'off' }}"></span>
-    <span class="resp-icon" style="--accent: {{ d | catcolor }}">{{ d | icon }}</span>
+    <span class="resp-icon" style="--accent: {{ d | catcolor }}">{{ lucide(d | icon, 20) }}</span>
     <span class="resp-main"><div class="resp-name">{{ d.name or d.hostname or d.ip }}</div></span>
   </a>
   {% else %}

@@ -8,6 +8,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
+  <script>
+    // Applied before the page paints, so there is no flash of the wrong theme.
+    (function () {
+      try {
+        var saved = localStorage.getItem("lanwarden-theme");
+        if (saved === "night") document.documentElement.setAttribute("data-theme", "night");
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -30,31 +39,69 @@
         </feComponentTransfer>
         <feComposite in="shaped" in2="SourceGraphic" operator="in"/>
       </filter>
+      <filter id="grainTex" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" stitchTiles="stitch" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0"/>
+      </filter>
+      <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#4AAEF3"/>
+        <stop offset="1" stop-color="#1D83D6"/>
+      </linearGradient>
     </defs>
   </svg>
 
   <div class="sky" aria-hidden="true">
-    <div class="clouds">
+    <div class="clouds" id="clouds">
       <div class="cloud-layer l1"></div>
       <div class="cloud-layer l2"></div>
       <div class="cloud-layer l3"></div>
     </div>
+    <div class="stars">
+      {% for i in range(40) %}<span style="--sx:{{ (i*37+7) % 100 }}%; --sy:{{ (i*53+11) % 60 }}%; --sd:{{ (i % 5) }}s;"></span>{% endfor %}
+    </div>
+    <div class="moon"></div>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle night mode" title="Toggle night mode">
+    <span class="icon-sun">{{ lucide('sun', 17) }}</span>
+    <span class="icon-moon">{{ lucide('moon', 17) }}</span>
+  </button>
+
+  <div class="brand-floating">
+    <span class="logo-mark">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="url(#logoGrad)" stroke="url(#logoGrad)" stroke-width="1.4" stroke-linejoin="round">
+        <path d="M12 3 4 6v6c0 4.6 3.2 8.5 8 9.6 4.8-1.1 8-5 8-9.6V6z" fill="url(#logoGrad)" fill-opacity="0.18"/>
+        <path d="M12 3 4 6v6c0 4.6 3.2 8.5 8 9.6 4.8-1.1 8-5 8-9.6V6z" fill="none"/>
+        <path d="m9 12 2 2 4-4" fill="none" stroke-linecap="round"/>
+      </svg>
+    </span>
+    LANWarden
   </div>
 
   <div class="shell">
     <nav class="sidenav">
-      <div class="brand"><span class="dot-badge"></span> LANWarden</div>
+      <div class="brand">
+        <span class="logo-mark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="url(#logoGrad)" stroke="url(#logoGrad)" stroke-width="1.4" stroke-linejoin="round">
+            <path d="M12 3 4 6v6c0 4.6 3.2 8.5 8 9.6 4.8-1.1 8-5 8-9.6V6z" fill="url(#logoGrad)" fill-opacity="0.18"/>
+            <path d="M12 3 4 6v6c0 4.6 3.2 8.5 8 9.6 4.8-1.1 8-5 8-9.6V6z" fill="none"/>
+            <path d="m9 12 2 2 4-4" fill="none" stroke-linecap="round"/>
+          </svg>
+        </span>
+        LANWarden
+      </div>
       <div>
         <div class="nav-group-label">Monitor</div>
         <div class="nav-group">
-          <a class="nav-link {{ 'active' if request.path == '/' }}" href="/">Devices</a>
-          <a class="nav-link {{ 'active' if request.path == '/timeline' }}" href="/timeline">Timeline</a>
+          <a class="nav-link {{ 'active' if request.path == '/' }}" href="/">{{ lucide('grid', 17) }} Devices</a>
+          <a class="nav-link {{ 'active' if request.path == '/timeline' }}" href="/timeline">{{ lucide('history', 17) }} Timeline</a>
         </div>
       </div>
       <div>
         <div class="nav-group-label">Manage</div>
         <div class="nav-group">
-          <a class="nav-link {{ 'active' if request.path == '/users' }}" href="/users">Users</a>
+          <a class="nav-link {{ 'active' if request.path == '/users' }}" href="/users">{{ lucide('users', 17) }} Users</a>
         </div>
       </div>
     </nav>
@@ -65,17 +112,17 @@
   </div>
 
   <nav class="bottomnav">
-    <a class="{{ 'active' if request.path == '/' }}" href="/">Devices</a>
-    <a class="{{ 'active' if request.path == '/timeline' }}" href="/timeline">Timeline</a>
-    <a class="{{ 'active' if request.path == '/users' }}" href="/users">Users</a>
+    <a class="{{ 'active' if request.path == '/' }}" href="/">{{ lucide('grid', 17) }} Devices</a>
+    <a class="{{ 'active' if request.path == '/timeline' }}" href="/timeline">{{ lucide('history', 17) }} Timeline</a>
+    <a class="{{ 'active' if request.path == '/users' }}" href="/users">{{ lucide('users', 17) }} Users</a>
   </nav>
 
   <div class="fab-wrap">
     <div class="fab-menu" id="fabMenu">
-      <div class="fab-item" data-action="scan">🛰️ Scan network now</div>
-      <a class="fab-item" href="/users">👤 Add a user</a>
+      <div class="fab-item" data-action="scan">{{ lucide('radar', 16) }} Scan network now</div>
+      <a class="fab-item" href="/users">{{ lucide('user-plus', 16) }} Add a user</a>
     </div>
-    <button class="fab" id="fabBtn" aria-label="Add">+</button>
+    <button class="fab" id="fabBtn" aria-label="Add">{{ lucide('plus', 24) }}</button>
   </div>
 
   {% block scripts %}{% endblock %}

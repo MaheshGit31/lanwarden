@@ -5,6 +5,49 @@
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const WORKING_WORDS = ["Thinking", "Tinkering", "Putting the pieces together", "Connecting the dots"];
 
+/* ---------- a few stroke icons, mirroring icons.py, for markup app.js builds itself ---------- */
+function svgIcon(body, size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+const ICON_PATHS = {
+  radar: '<path d="M12 12 20 8"/><path d="M12 12V3"/><path d="M12 12a9 9 0 1 0 9-9"/><path d="M12 12a5 5 0 1 0 5-5"/><circle cx="19" cy="5" r="1.3" fill="currentColor" stroke="none"/>',
+  wifi: '<path d="M2 8.8a16 16 0 0 1 20 0"/><path d="M5.3 12.6a11.3 11.3 0 0 1 13.4 0"/><path d="M8.6 16.3a6.6 6.6 0 0 1 6.8 0"/><path d="M12 20h.01"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.3-4.3"/>',
+  route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3 3 0 0 0 3-3v-1a3 3 0 0 0-3-3H9a3 3 0 0 1-3-3V7"/>',
+  alarm: '<circle cx="12" cy="13.5" r="7.2"/><path d="M12 9.5V13l2.4 1.4"/><path d="m5 4 2.5 2"/><path d="m19 4-2.5 2"/><path d="M8 2.2h8"/>',
+  "chevron-right": '<path d="m9 6 6 6-6 6"/>',
+};
+function icon(name, size) {
+  return svgIcon(ICON_PATHS[name] || "", size || 16);
+}
+
+/* ---------- night mode toggle (persisted, applied before paint by an inline head script) ---------- */
+(function () {
+  const btn = document.getElementById("themeToggle");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "night" ? "light" : "night";
+    if (next === "night") document.documentElement.setAttribute("data-theme", "night");
+    else document.documentElement.removeAttribute("data-theme");
+    try { localStorage.setItem("lanwarden-theme", next); } catch (e) {}
+  });
+})();
+
+/* ---------- sky reacts a little to the cursor (skipped on touch / reduced motion) ---------- */
+if (!reduceMotion && window.matchMedia("(hover: hover)").matches) {
+  let raf = null;
+  window.addEventListener("mousemove", (e) => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = null;
+      const x = (e.clientX / window.innerWidth - 0.5) * 2;
+      const y = (e.clientY / window.innerHeight - 0.5) * 2;
+      document.documentElement.style.setProperty("--parallax-x", (x * -14).toFixed(1) + "px");
+      document.documentElement.style.setProperty("--parallax-y", (y * -8).toFixed(1) + "px");
+    });
+  });
+}
+
 function toast(text) {
   let el = document.getElementById("toast");
   if (!el) {
@@ -85,7 +128,7 @@ document.addEventListener("click", (e) => {
 function startWorkingCard(container, label) {
   container.innerHTML = `
     <div class="resp-card" style="cursor:default">
-      <span class="resp-icon">🛰️</span>
+      <span class="resp-icon" style="--accent: var(--blue)">${icon("radar", 20)}</span>
       <div class="resp-main">
         <div class="resp-name">${label}</div>
         <div class="shimmer-track"></div>
@@ -169,10 +212,10 @@ document.addEventListener("click", (e) => {
 
 /* ---------- toolbox: run a tool, show a one-line result card ---------- */
 const TOOL_META = {
-  ping: { icon: "📶", label: "Ping" },
-  scan: { icon: "🔎", label: "Port scan" },
-  traceroute: { icon: "🧭", label: "Traceroute" },
-  wake: { icon: "⏰", label: "Wake on LAN" },
+  ping: { icon: "wifi", label: "Ping" },
+  scan: { icon: "search", label: "Port scan" },
+  traceroute: { icon: "route", label: "Traceroute" },
+  wake: { icon: "alarm", label: "Wake on LAN" },
 };
 
 document.querySelectorAll("[data-tool]").forEach((btn) => {
@@ -185,7 +228,7 @@ document.querySelectorAll("[data-tool]").forEach((btn) => {
     const card = document.createElement("div");
     card.className = "resp-card entering";
     card.innerHTML = `
-      <span class="resp-icon">${meta.icon}</span>
+      <span class="resp-icon" style="--accent: var(--blue)">${icon(meta.icon, 20)}</span>
       <div class="resp-main">
         <div class="resp-name">${meta.label}</div>
         <div class="shimmer-track"></div>
@@ -208,12 +251,12 @@ document.querySelectorAll("[data-tool]").forEach((btn) => {
         const preview = summarize(name, data);
         const full = fullText(name, data);
         card.innerHTML = `
-          <span class="resp-icon">${meta.icon}</span>
+          <span class="resp-icon" style="--accent: var(--blue)">${icon(meta.icon, 20)}</span>
           <div class="resp-main">
             <div class="resp-name">${meta.label}</div>
             <div class="resp-preview">${preview}</div>
           </div>
-          <span class="chevron">&rsaquo;</span>`;
+          <span class="chevron">${icon("chevron-right", 16)}</span>`;
         card.dataset.expand = id;
         card.setAttribute("aria-expanded", "false");
         const detail = document.createElement("div");

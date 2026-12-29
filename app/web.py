@@ -7,6 +7,7 @@ from flask import Flask, jsonify, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import block
+import icons
 import scanner
 import tools
 from db import DB
@@ -33,10 +34,11 @@ def human_ago(ts):
 app.jinja_env.filters["ago"] = human_ago
 
 ICONS = {
-    "router": "📡", "mobile": "📱", "tablet": "📱", "computer": "💻", "server": "🖥️",
-    "tv": "📺", "speaker": "🔊", "printer": "🖨️", "network_camera": "📷", "console": "🎮",
-    "wearable": "⌚", "appliance_fridge": "🧊", "appliance_washer": "🧺",
-    "appliance_vacuum": "🤖", "appliance_other": "🔌", "smart_home": "💡", "unknown": "❓",
+    "router": "radio-tower", "mobile": "smartphone", "tablet": "tablet", "computer": "laptop",
+    "server": "server", "tv": "tv", "speaker": "speaker", "printer": "printer",
+    "network_camera": "camera", "console": "gamepad", "wearable": "watch",
+    "appliance_fridge": "fridge", "appliance_washer": "washer", "appliance_vacuum": "bot",
+    "appliance_other": "plug", "smart_home": "bulb", "unknown": "help",
 }
 # One accent per device family, drawn from the design system's category palette.
 CATEGORY_COLORS = {
@@ -51,7 +53,7 @@ CATEGORY_COLORS = {
 
 
 def device_icon(d):
-    return ICONS.get(d.get("type") or d.get("auto_type"), "❓")
+    return ICONS.get(d.get("type") or d.get("auto_type"), "help")
 
 
 def device_color(d):
@@ -60,6 +62,7 @@ def device_color(d):
 
 app.jinja_env.filters["icon"] = device_icon
 app.jinja_env.filters["catcolor"] = device_color
+app.jinja_env.globals["lucide"] = icons.svg
 
 CATEGORY_ORDER = [
     "router", "mobile", "tablet", "computer", "server", "tv", "speaker", "printer",
@@ -72,7 +75,10 @@ CATEGORY_ORDER = [
 def inject_categories():
     return {
         "categories": [
-            {"value": c, "label": c.replace("_", " "), "icon": ICONS[c], "color": CATEGORY_COLORS[c]}
+            {
+                "value": c, "label": c.replace("_", " "), "icon": ICONS[c],
+                "svg": str(icons.svg(ICONS[c], 20)), "color": CATEGORY_COLORS[c],
+            }
             for c in CATEGORY_ORDER
         ]
     }

@@ -1,25 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Timeline - LANWarden{% endblock %}
 {% set event_icons = {
-  "new_device": "✨", "online": "🟢", "offline": "⚪", "blocked": "🚫",
-  "unblocked": "🔓", "error": "⚠️"
+  "new_device": "sparkles", "online": "circle", "offline": "circle", "blocked": "shield-off",
+  "unblocked": "unlock", "error": "alert"
 } %}
 {% block content %}
 <div class="chip-row-wrap">
-  <div class="chip-arrow left hidden">&#8249;</div>
+  <div class="chip-arrow left hidden">{{ lucide('chevron-left', 15) }}</div>
   <div class="chip-row">
     <a class="chip {{ 'active' if not active_type }}" href="/timeline">All</a>
     {% for t in types %}
-    <a class="chip {{ 'active' if active_type==t }}" href="/timeline?type={{ t }}">{{ event_icons.get(t, '•') }} {{ t | replace('_',' ') }}</a>
+    <a class="chip {{ 'active' if active_type==t }}" href="/timeline?type={{ t }}">
+      <span class="chip-icon">{{ lucide(event_icons.get(t, 'circle'), 15) }}</span> {{ t | replace('_',' ') }}
+    </a>
     {% endfor %}
   </div>
-  <div class="chip-arrow right hidden">&#8250;</div>
+  <div class="chip-arrow right hidden">{{ lucide('chevron-right', 15) }}</div>
 </div>
 
 <div class="card">
   {% for e in events %}
   <a class="resp-card" href="{{ '/device/' + e.mac if e.mac else '#' }}">
-    <span class="resp-icon" style="--accent: var(--blue)">{{ event_icons.get(e.type, '•') }}</span>
+    <span class="resp-icon" style="--accent: var(--blue)">{{ lucide(event_icons.get(e.type, 'circle'), 18) }}</span>
     <span class="resp-main">
       <div class="resp-name" style="font-weight:600">{{ e.text }}</div>
       {% if e.hostname or e.ip %}<div class="resp-preview">{{ e.hostname or e.ip }}</div>{% endif %}
