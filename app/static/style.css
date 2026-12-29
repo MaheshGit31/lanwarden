@@ -546,10 +546,11 @@ html[data-theme="night"] .resp-icon {
 
 /* ---------- buttons ---------- */
 /* every clickable surface gets the same hover shine sweep */
-button, .btn, .chip, .fab, .fab-item, .confirm-btn, .nav-link, .bottomnav a, .theme-toggle {
+button, .btn, .chip, .fab, .fab-item, .confirm-btn, .nav-link, .bottomnav a {
   position: relative;
   overflow: hidden;
 }
+.theme-toggle { overflow: hidden; }
 button::after, .btn::after, .chip::after, .fab::after, .fab-item::after,
 .confirm-btn::after, .nav-link::after, .bottomnav a::after, .theme-toggle::after {
   content: "";
