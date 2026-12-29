@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Timeline - LANWarden{% endblock %}
+{% block content %}
+<div class="row" style="margin-bottom:14px">
+  <a class="btn {{ 'primary' if not active_type }}" href="/timeline">All</a>
+  {% for t in types %}
+  <a class="btn {{ 'primary' if active_type==t }}" href="/timeline?type={{ t }}">{{ t | replace('_',' ') }}</a>
+  {% endfor %}
+</div>
+<div class="card">
+  {% for e in events %}
+  <div class="event">
+    <span class="badge-dot b-{{ e.type }}"></span>
+    <span class="time">{{ e.ts | ago }}</span>
+    <span>{{ e.text }}{% if e.hostname or e.ip %} &middot; <a href="/device/{{ e.mac }}">{{ e.hostname or e.ip }}</a>{% endif %}</span>
+  </div>
+  {% else %}
+  <div class="event">No events yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

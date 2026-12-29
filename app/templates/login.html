@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"><title>LANWarden - Sign in</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="login-box">
+    <h2 style="margin-top:0">&#128737;&#65039; LANWarden</h2>
+    <form method="post">
+      <label>Password</label>
+      <input type="password" name="password" autofocus>
+      {% if error %}<div class="error">{{ error }}</div>{% endif %}
+      <div style="margin-top:14px"><button class="btn primary" type="submit">Sign in</button></div>
+    </form>
+  </div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+services:
+  lanwarden:
+    build: .
+    # image: ghcr.io/you/lanwarden:latest   # if you push the built image to a registry instead
+    container_name: lanwarden
+    restart: unless-stopped
+    network_mode: host        # required: it must see raw ARP/traffic on your real LAN, not a Docker bridge
+    cap_add:
+      - NET_ADMIN              # needed to send/spoof ARP and raw packets
+      - NET_RAW
+    environment:
+      # Generate with: python3 -c "from werkzeug.security import generate_password_hash as g; print(g('yourpassword'))"
+      - LANWARDEN_PASSWORD_HASH=
+      - LANWARDEN_SCAN_INTERVAL=60
+      - LANWARDEN_PORT=8420
+    volumes:
+      - lanwarden-data:/data
+
+volumes:
+  lanwarden-data:

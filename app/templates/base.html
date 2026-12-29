@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LANWarden{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <h1>&#128737;&#65039; LANWarden</h1>
+    <nav>
+      <a href="/" class="{{ 'active' if request.path == '/' }}">Devices</a>
+      <a href="/timeline" class="{{ 'active' if request.path == '/timeline' }}">Timeline</a>
+      <a href="/users" class="{{ 'active' if request.path == '/users' }}">Users</a>
+    </nav>
+  </div>
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

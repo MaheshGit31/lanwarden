@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ d.name or d.hostname or d.ip }} - LANWarden{% endblock %}
+{% block content %}
+<a href="/" class="btn" style="margin-bottom:14px;display:inline-block">&larr; Back</a>
+
+<div class="card">
+  <div class="hd">
+    <span><span class="icon">{{ d | icon }}</span> {{ d.name or d.hostname or d.ip or d.mac }}</span>
+    <span class="dot {{ 'on' if d.online else 'off' }}"></span>
+  </div>
+  <div style="padding:16px">
+    <div class="row">
+      <div class="col"><label>IP address</label><div>{{ d.ip or 'unknown' }}</div></div>
+      <div class="col"><label>MAC address</label><div>{{ d.mac }}</div></div>
+      <div class="col"><label>Vendor</label><div>{{ d.vendor or d.auto_brand or 'unknown' }}</div></div>
+      <div class="col"><label>Guessed type</label><div>{{ (d.auto_type or 'unknown') | replace('_',' ') }}{% if d.auto_os %} &middot; {{ d.auto_os }}{% endif %}</div></div>
+    </div>
+
+    <form method="post" action="/device/{{ d.mac }}/update">
+      <div class="row">
+        <div class="col"><label>Name</label><input name="name" value="{{ d.name }}"></div>
+        <div class="col">
+          <label>Type</label>
+          <select name="type">
+            <option value="">(use auto-detected)</option>
+            {% for t in ["router","mobile","tablet","computer","server","tv","speaker","printer","network_camera","console","wearable","appliance_fridge","appliance_washer","appliance_vacuum","appliance_other","smart_home","unknown"] %}
+            <option value="{{ t }}" {{ 'selected' if d.type==t }}>{{ t | replace('_',' ') }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col"><label>Brand</label><input name="brand" value="{{ d.brand }}"></div>
+        <div class="col"><label>Model</label><input name="model" value="{{ d.model }}"></div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Assign to user</label>
+          <select name="user_id">
+            <option value="">(none)</option>
+            {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if d.user_id==u.id }}>{{ u.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col">
+          <label>Offline-detection threshold (seconds)</label>
+          <input type="number" name="offline_after" value="{{ d.offline_after or 90 }}">
+        </div>
+        <div class="col">
+          <label>Notify on state change</label>
+          <select name="notify"><option value="off" {{ 'selected' if not d.notify }}>Off</option><option value="on" {{ 'selected' if d.notify }}>On</option></select>
+        </div>
+      </div>
+      <label>Notes</label>
+      <textarea name="notes" rows="2">{{ d.notes }}</textarea>
+      <div style="margin-top:12px"><button class="btn primary" type="submit">Save</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="hd">Internet access</div>
+  <div style="padding:16px">
+    <p style="color:var(--muted)">
+      Blocking keeps this device from reaching the internet by intercepting its traffic on this
+      LAN segment - only use this on devices on a network you own or administer.
+    </p>
+    <button id="block-btn" class="btn {{ 'danger' if not d.blocked else 'primary' }}" onclick="toggleBlock()">
+      {{ 'Unblock internet' if d.blocked else 'Block internet' }}
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="hd">Toolbox</div>
+  <div style="padding:16px">
+    <div class="row">
+      <button class="btn" onclick="runTool('ping')">Ping</button>
+      <button class="btn" onclick="runTool('scan')">Port scan</button>
+      <button class="btn" onclick="runTool('traceroute')">Traceroute</button>
+      <button class="btn" onclick="runTool('wake')">Wake on LAN</button>
+    </div>
+    <div id="tool-out" class="toolbox-out" style="margin-top:12px;display:none"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="hd">Recent activity</div>
+  {% for e in events %}
+  <div class="event"><span class="time">{{ e.ts | ago }}</span><span>{{ e.text }}</span></div>
+  {% else %}
+  <div class="event">No activity recorded yet.</div>
+  {% endfor %}
+</div>
+
+<script>
+const mac = "{{ d.mac }}";
+async function toggleBlock() {
+  const blocked = {{ 'true' if d.blocked else 'false' }};
+  const res = await fetch(`/device/${mac}/${blocked ? 'unblock' : 'block'}`, {method: 'POST'});
+  const data = await res.json();
+  if (data.ok !== false) location.reload();
+  else alert(data.message || 'Failed');
+}
+async function runTool(name) {
+  const out = document.getElementById('tool-out');
+  out.style.display = 'block';
+  out.textContent = 'Running ' + name + '...';
+  const res = await fetch(`/device/${mac}/tool/${name}`, {method: 'POST'});
+  const data = await res.json();
+  out.textContent = data.output || JSON.stringify(data, null, 2);
+}
+</script>
+{% endblock %}

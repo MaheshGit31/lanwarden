@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Devices - LANWarden{% endblock %}
+{% block content %}
+<div class="stats">
+  <div class="stat"><div class="num">{{ counts.total }}</div><div class="label">Devices</div></div>
+  <div class="stat"><div class="num" style="color:var(--green)">{{ counts.online }}</div><div class="label">Online</div></div>
+  <div class="stat"><div class="num" style="color:var(--red)">{{ counts.blocked }}</div><div class="label">Blocked</div></div>
+  <div class="stat"><div class="num">{{ counts.new_today }}</div><div class="label">New today</div></div>
+</div>
+
+<div class="card">
+  <div class="hd">All devices</div>
+  {% for d in devices %}
+  <a class="device-row" href="/device/{{ d.mac }}">
+    <span class="dot {{ 'on' if d.online else 'off' }}"></span>
+    <span class="icon">{{ d | icon }}</span>
+    <span class="device-main">
+      <div class="device-name">{{ d.name or d.hostname or d.ip or d.mac }}</div>
+      <div class="device-sub">{{ d.ip or 'no IP' }} &middot; {{ d.mac }} &middot; last seen {{ d.last_seen | ago }}</div>
+    </span>
+    {% if d.blocked %}<span class="tag blocked">BLOCKED</span>{% endif %}
+    {% if not d.confirmed %}<span class="tag">unconfirmed</span>{% endif %}
+    <span class="tag">{{ (d.type or d.auto_type or 'unknown') | replace('_',' ') }}</span>
+  </a>
+  {% else %}
+  <div class="device-row">No devices discovered yet - the first scan runs within a minute of startup.</div>
+  {% endfor %}
+</div>
+{% endblock %}
