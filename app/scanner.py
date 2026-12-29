@@ -7,6 +7,7 @@ import socket
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from scapy.all import ARP, Ether, srp, conf
 
@@ -98,9 +99,17 @@ def arp_sweep(iface, network, timeout=3):
     return found
 
 
-def reverse_dns(ip):
+# socket.gethostbyaddr() has no timeout parameter - it calls into the system
+# resolver, which can hang for a long time on an unresponsive PTR query (common
+# on home routers for private IPs). Bounding it in a worker thread keeps one
+# flaky device from stalling the whole scan.
+_dns_executor = ThreadPoolExecutor(max_workers=32, thread_name_prefix="dns")
+
+
+def reverse_dns(ip, timeout=1.5):
     try:
-        return socket.gethostbyaddr(ip)[0].split(".")[0]
+        future = _dns_executor.submit(socket.gethostbyaddr, ip)
+        return future.result(timeout=timeout)[0].split(".")[0]
     except Exception:
         return ""
 
