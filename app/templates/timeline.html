@@ -1,21 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Timeline - LANWarden{% endblock %}
+{% set event_icons = {
+  "new_device": "✨", "online": "🟢", "offline": "⚪", "blocked": "🚫",
+  "unblocked": "🔓", "error": "⚠️"
+} %}
 {% block content %}
-<div class="row" style="margin-bottom:14px">
-  <a class="btn {{ 'primary' if not active_type }}" href="/timeline">All</a>
-  {% for t in types %}
-  <a class="btn {{ 'primary' if active_type==t }}" href="/timeline?type={{ t }}">{{ t | replace('_',' ') }}</a>
-  {% endfor %}
+<div class="chip-row-wrap">
+  <div class="chip-arrow left hidden">&#8249;</div>
+  <div class="chip-row">
+    <a class="chip {{ 'active' if not active_type }}" href="/timeline">All</a>
+    {% for t in types %}
+    <a class="chip {{ 'active' if active_type==t }}" href="/timeline?type={{ t }}">{{ event_icons.get(t, '•') }} {{ t | replace('_',' ') }}</a>
+    {% endfor %}
+  </div>
+  <div class="chip-arrow right hidden">&#8250;</div>
 </div>
+
 <div class="card">
   {% for e in events %}
-  <div class="event">
-    <span class="badge-dot b-{{ e.type }}"></span>
-    <span class="time">{{ e.ts | ago }}</span>
-    <span>{{ e.text }}{% if e.hostname or e.ip %} &middot; <a href="/device/{{ e.mac }}">{{ e.hostname or e.ip }}</a>{% endif %}</span>
-  </div>
+  <a class="resp-card" href="{{ '/device/' + e.mac if e.mac else '#' }}">
+    <span class="resp-icon" style="--accent: var(--blue)">{{ event_icons.get(e.type, '•') }}</span>
+    <span class="resp-main">
+      <div class="resp-name" style="font-weight:600">{{ e.text }}</div>
+      {% if e.hostname or e.ip %}<div class="resp-preview">{{ e.hostname or e.ip }}</div>{% endif %}
+    </span>
+    <span class="muted-text">{{ e.ts | ago }}</span>
+  </a>
   {% else %}
-  <div class="event">No events yet.</div>
+  <div class="empty-state">No events yet.</div>
   {% endfor %}
 </div>
 {% endblock %}

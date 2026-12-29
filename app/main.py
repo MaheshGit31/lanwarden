@@ -7,7 +7,7 @@ import time
 
 import block
 import mdns
-from scanner import scan_once
+from scanner import run_scan
 from web import create_app, db
 
 SCAN_INTERVAL = int(os.environ.get("LANWARDEN_SCAN_INTERVAL", "60"))
@@ -17,7 +17,7 @@ def background_loop():
     mdns.start(db)
     while True:
         try:
-            scan_once(db)
+            run_scan(db, blocking=True)
             block.enforce_schedules(db)
         except Exception as exc:
             db.add_event("error", "", f"Scan loop error: {exc}")

@@ -1,29 +1,117 @@
 {% extends "base.html" %}
 {% block title %}Devices - LANWarden{% endblock %}
+
+{% macro device_row(d, pending) %}
+<a class="resp-card device-row-item" href="/device/{{ d.mac }}" data-mac="{{ d.mac }}"
+   data-category="{{ d.type or d.auto_type or 'unknown' }}"
+   data-online="{{ '1' if d.online else '0' }}" data-blocked="{{ '1' if d.blocked else '0' }}">
+  <span class="dot {{ 'on' if d.online else 'off' }}"></span>
+  <span class="resp-icon" style="--accent: {{ d | catcolor }}">{{ d | icon }}</span>
+  <span class="resp-main">
+    <div class="resp-name">{{ d.name or d.hostname or d.ip or d.mac }}</div>
+    <div class="resp-preview">{{ d.ip or 'no IP' }} &middot; last seen {{ d.last_seen | ago }}</div>
+  </span>
+  <span class="resp-side">
+    {% if d.blocked %}<span class="badge blocked">Blocked</span>{% endif %}
+    {% if pending %}<span class="badge pending">Needs review</span>{% endif %}
+    <span class="badge">{{ (d.type or d.auto_type or 'unknown') | replace('_',' ') }}</span>
+    {% if pending %}<span class="confirm-btn" title="Looks right">&#10003;</span>{% endif %}
+  </span>
+</a>
+{% endmacro %}
+
 {% block content %}
+<div id="scanStatus" class="card hidden"></div>
+
 <div class="stats">
-  <div class="stat"><div class="num">{{ counts.total }}</div><div class="label">Devices</div></div>
-  <div class="stat"><div class="num" style="color:var(--green)">{{ counts.online }}</div><div class="label">Online</div></div>
-  <div class="stat"><div class="num" style="color:var(--red)">{{ counts.blocked }}</div><div class="label">Blocked</div></div>
-  <div class="stat"><div class="num">{{ counts.new_today }}</div><div class="label">New today</div></div>
+  <div class="stat"><div class="num" id="statTotal">{{ counts.total }}</div><div class="label">Devices</div></div>
+  <div class="stat"><div class="num" id="statOnline" style="color:#1EA672">{{ counts.online }}</div><div class="label">Online</div></div>
+  <div class="stat"><div class="num" id="statBlocked" style="color:var(--red)">{{ counts.blocked }}</div><div class="label">Blocked</div></div>
+  <div class="stat"><div class="num" id="statNew">{{ counts.new_today }}</div><div class="label">New today</div></div>
+</div>
+
+<div class="chip-row-wrap" data-filter-chips=".device-row-item">
+  <div class="chip-arrow left hidden">&#8249;</div>
+  <div class="chip-row">
+    <div class="chip active" data-value="">All</div>
+    <div class="chip" data-value="online">Online</div>
+    <div class="chip" data-value="blocked">Blocked</div>
+    {% for c in categories %}
+    <div class="chip" data-value="{{ c.value }}">{{ c.icon }} {{ c.label }}</div>
+    {% endfor %}
+  </div>
+  <div class="chip-arrow right hidden">&#8250;</div>
+</div>
+
+{% set pending_devices = devices | selectattr("confirmed", "equalto", 0) | list %}
+{% set confirmed_devices = devices | selectattr("confirmed", "equalto", 1) | list %}
+<div class="card {{ 'hidden' if not pending_devices }}" id="needsReviewCard">
+  <div class="hd">Needs a quick look <span class="hint">confirm the guess, or open it to correct it</span></div>
+  <div id="needsReview">
+    {% for d in pending_devices %}{{ device_row(d, true) }}{% endfor %}
+  </div>
 </div>
 
 <div class="card">
   <div class="hd">All devices</div>
-  {% for d in devices %}
-  <a class="device-row" href="/device/{{ d.mac }}">
-    <span class="dot {{ 'on' if d.online else 'off' }}"></span>
-    <span class="icon">{{ d | icon }}</span>
-    <span class="device-main">
-      <div class="device-name">{{ d.name or d.hostname or d.ip or d.mac }}</div>
-      <div class="device-sub">{{ d.ip or 'no IP' }} &middot; {{ d.mac }} &middot; last seen {{ d.last_seen | ago }}</div>
-    </span>
-    {% if d.blocked %}<span class="tag blocked">BLOCKED</span>{% endif %}
-    {% if not d.confirmed %}<span class="tag">unconfirmed</span>{% endif %}
-    <span class="tag">{{ (d.type or d.auto_type or 'unknown') | replace('_',' ') }}</span>
-  </a>
-  {% else %}
-  <div class="device-row">No devices discovered yet - the first scan runs within a minute of startup.</div>
-  {% endfor %}
+  <div id="allDevices">
+    {% for d in confirmed_devices %}{{ device_row(d, false) }}{% endfor %}
+    {% if not confirmed_devices %}
+    <div class="empty-state">Nothing confirmed yet - devices will land here once you've looked them over above.</div>
+    {% endif %}
+  </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CATEGORY_META = {{ categories | tojson }};
+const ICONS = Object.fromEntries(CATEGORY_META.map(c => [c.value, c.icon]));
+const COLORS = Object.fromEntries(CATEGORY_META.map(c => [c.value, c.color]));
+
+function timeAgo(ts) {
+  if (!ts) return "never";
+  const delta = (Date.now() / 1000) - ts;
+  if (delta >= 86400) return Math.floor(delta / 86400) + "d ago";
+  if (delta >= 3600) return Math.floor(delta / 3600) + "h ago";
+  if (delta >= 60) return Math.floor(delta / 60) + "m ago";
+  return "just now";
+}
+
+function rowHtml(d, pending) {
+  const cat = d.type || d.auto_type || "unknown";
+  const icon = ICONS[cat] || "\u2753";
+  const color = COLORS[cat] || "#647A91";
+  return `<a class="resp-card device-row-item" href="/device/${d.mac}" data-mac="${d.mac}"
+      data-category="${cat}" data-online="${d.online ? 1 : 0}" data-blocked="${d.blocked ? 1 : 0}">
+    <span class="dot ${d.online ? "on" : "off"}"></span>
+    <span class="resp-icon" style="--accent: ${color}">${icon}</span>
+    <span class="resp-main">
+      <div class="resp-name">${d.name || d.hostname || d.ip || d.mac}</div>
+      <div class="resp-preview">${d.ip || "no IP"} &middot; last seen ${timeAgo(d.last_seen)}</div>
+    </span>
+    <span class="resp-side">
+      ${d.blocked ? '<span class="badge blocked">Blocked</span>' : ""}
+      ${pending ? '<span class="badge pending">Needs review</span>' : ""}
+      <span class="badge">${cat.replace("_", " ")}</span>
+      ${pending ? '<span class="confirm-btn" title="Looks right">&#10003;</span>' : ""}
+    </span>
+  </a>`;
+}
+
+window.dashboardRefresh = function () {
+  fetch("/api/devices").then((r) => r.json()).then((devices) => {
+    const pending = devices.filter((d) => !d.confirmed);
+    document.getElementById("statTotal").textContent = devices.length;
+    document.getElementById("statOnline").textContent = devices.filter((d) => d.online).length;
+    document.getElementById("statBlocked").textContent = devices.filter((d) => d.blocked).length;
+    document.getElementById("needsReview").innerHTML = pending.map((d) => rowHtml(d, true)).join("");
+    document.getElementById("needsReviewCard").classList.toggle("hidden", pending.length === 0);
+    const confirmed = devices.filter((d) => d.confirmed);
+    document.getElementById("allDevices").innerHTML =
+      confirmed.map((d) => rowHtml(d, false)).join("") ||
+      '<div class="empty-state">Nothing confirmed yet - devices will land here once you\'ve looked them over above.</div>';
+  });
+};
+</script>
 {% endblock %}

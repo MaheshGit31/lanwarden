@@ -5,10 +5,13 @@
 
 <div class="card">
   <div class="hd">
-    <span><span class="icon">{{ d | icon }}</span> {{ d.name or d.hostname or d.ip or d.mac }}</span>
+    <span style="display:flex;align-items:center;gap:10px">
+      <span class="resp-icon" style="--accent: {{ d | catcolor }}">{{ d | icon }}</span>
+      {{ d.name or d.hostname or d.ip or d.mac }}
+    </span>
     <span class="dot {{ 'on' if d.online else 'off' }}"></span>
   </div>
-  <div style="padding:16px">
+  <div style="padding:18px">
     <div class="row">
       <div class="col"><label>IP address</label><div>{{ d.ip or 'unknown' }}</div></div>
       <div class="col"><label>MAC address</label><div>{{ d.mac }}</div></div>
@@ -23,8 +26,8 @@
           <label>Type</label>
           <select name="type">
             <option value="">(use auto-detected)</option>
-            {% for t in ["router","mobile","tablet","computer","server","tv","speaker","printer","network_camera","console","wearable","appliance_fridge","appliance_washer","appliance_vacuum","appliance_other","smart_home","unknown"] %}
-            <option value="{{ t }}" {{ 'selected' if d.type==t }}>{{ t | replace('_',' ') }}</option>
+            {% for c in categories %}
+            <option value="{{ c.value }}" {{ 'selected' if d.type==c.value }}>{{ c.icon }} {{ c.label }}</option>
             {% endfor %}
           </select>
         </div>
@@ -50,15 +53,15 @@
       </div>
       <label>Notes</label>
       <textarea name="notes" rows="2">{{ d.notes }}</textarea>
-      <div style="margin-top:12px"><button class="btn primary" type="submit">Save</button></div>
+      <div style="margin-top:14px"><button class="btn primary" type="submit">Save</button></div>
     </form>
   </div>
 </div>
 
 <div class="card">
   <div class="hd">Internet access</div>
-  <div style="padding:16px">
-    <p style="color:var(--muted)">
+  <div style="padding:18px">
+    <p class="muted-text" style="margin-top:0">
       Blocking keeps this device from reaching the internet by intercepting its traffic on this
       LAN segment - only use this on devices on a network you own or administer.
     </p>
@@ -70,23 +73,27 @@
 
 <div class="card">
   <div class="hd">Toolbox</div>
-  <div style="padding:16px">
-    <div class="row">
-      <button class="btn" onclick="runTool('ping')">Ping</button>
-      <button class="btn" onclick="runTool('scan')">Port scan</button>
-      <button class="btn" onclick="runTool('traceroute')">Traceroute</button>
-      <button class="btn" onclick="runTool('wake')">Wake on LAN</button>
-    </div>
-    <div id="tool-out" class="toolbox-out" style="margin-top:12px;display:none"></div>
+  <div class="toolbox-row">
+    <button data-tool="ping" data-mac="{{ d.mac }}">📶 Ping</button>
+    <button data-tool="scan" data-mac="{{ d.mac }}">🔎 Port scan</button>
+    <button data-tool="traceroute" data-mac="{{ d.mac }}">🧭 Traceroute</button>
+    <button data-tool="wake" data-mac="{{ d.mac }}">⏰ Wake on LAN</button>
   </div>
+  <div id="toolResults"></div>
 </div>
 
 <div class="card">
   <div class="hd">Recent activity</div>
   {% for e in events %}
-  <div class="event"><span class="time">{{ e.ts | ago }}</span><span>{{ e.text }}</span></div>
+  <div class="resp-card" style="cursor:default">
+    <span class="resp-icon" style="--accent: var(--blue)">🕓</span>
+    <span class="resp-main">
+      <div class="resp-preview" style="font-size:13px;color:var(--ink)">{{ e.text }}</div>
+    </span>
+    <span class="muted-text">{{ e.ts | ago }}</span>
+  </div>
   {% else %}
-  <div class="event">No activity recorded yet.</div>
+  <div class="empty-state">No activity recorded yet.</div>
   {% endfor %}
 </div>
 
@@ -98,14 +105,6 @@ async function toggleBlock() {
   const data = await res.json();
   if (data.ok !== false) location.reload();
   else alert(data.message || 'Failed');
-}
-async function runTool(name) {
-  const out = document.getElementById('tool-out');
-  out.style.display = 'block';
-  out.textContent = 'Running ' + name + '...';
-  const res = await fetch(`/device/${mac}/tool/${name}`, {method: 'POST'});
-  const data = await res.json();
-  out.textContent = data.output || JSON.stringify(data, null, 2);
 }
 </script>
 {% endblock %}

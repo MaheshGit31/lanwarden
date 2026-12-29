@@ -7,6 +7,7 @@ from flask import Flask, jsonify, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import block
+import scanner
 import tools
 from db import DB
 
@@ -15,6 +16,7 @@ APP_PASSWORD_HASH = os.environ.get("LANWARDEN_PASSWORD_HASH", "")
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("LANWARDEN_SECRET", os.urandom(24).hex())
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 db = DB(DB_PATH)
 
 
@@ -36,13 +38,44 @@ ICONS = {
     "wearable": "⌚", "appliance_fridge": "🧊", "appliance_washer": "🧺",
     "appliance_vacuum": "🤖", "appliance_other": "🔌", "smart_home": "💡", "unknown": "❓",
 }
+# One accent per device family, drawn from the design system's category palette.
+CATEGORY_COLORS = {
+    "mobile": "#3B82F6", "tablet": "#3B82F6", "wearable": "#D6538F",
+    "computer": "#1EA672", "server": "#1EA672",
+    "tv": "#D6538F", "speaker": "#D6538F", "console": "#8B5CF6",
+    "router": "#8B5CF6", "network_camera": "#E05252",
+    "appliance_fridge": "#E07B1A", "appliance_washer": "#E07B1A", "appliance_vacuum": "#E07B1A",
+    "appliance_other": "#E07B1A", "printer": "#B8920F", "smart_home": "#0E9BB5",
+    "unknown": "#647A91",
+}
 
 
 def device_icon(d):
     return ICONS.get(d.get("type") or d.get("auto_type"), "❓")
 
 
+def device_color(d):
+    return CATEGORY_COLORS.get(d.get("type") or d.get("auto_type"), "#647A91")
+
+
 app.jinja_env.filters["icon"] = device_icon
+app.jinja_env.filters["catcolor"] = device_color
+
+CATEGORY_ORDER = [
+    "router", "mobile", "tablet", "computer", "server", "tv", "speaker", "printer",
+    "network_camera", "console", "wearable", "appliance_fridge", "appliance_washer",
+    "appliance_vacuum", "appliance_other", "smart_home", "unknown",
+]
+
+
+@app.context_processor
+def inject_categories():
+    return {
+        "categories": [
+            {"value": c, "label": c.replace("_", " "), "icon": ICONS[c], "color": CATEGORY_COLORS[c]}
+            for c in CATEGORY_ORDER
+        ]
+    }
 
 
 @app.before_request
@@ -70,7 +103,10 @@ def login():
 
 @app.route("/")
 def dashboard():
-    devices = sorted(db.devices(), key=lambda d: (not d["online"], d.get("hostname") or d.get("ip") or ""))
+    devices = sorted(
+        db.devices(),
+        key=lambda d: (not d["online"], (d.get("hostname") or d.get("ip") or "").lower()),
+    )
     users = db.query("SELECT * FROM users")
     counts = {
         "total": len(devices),
@@ -177,6 +213,23 @@ def api_devices():
 @app.route("/api/status")
 def api_status():
     return jsonify({"ok": True, "time": time.time()})
+
+
+@app.route("/scan/run", methods=["POST"])
+def scan_run():
+    scanner.run_scan(db)
+    return jsonify({"ok": True, **scanner.status})
+
+
+@app.route("/scan/status")
+def scan_status():
+    return jsonify(scanner.status)
+
+
+@app.route("/device/<mac>/confirm", methods=["POST"])
+def device_confirm(mac):
+    db.update_device(mac, confirmed=1)
+    return jsonify({"ok": True})
 
 
 def create_app():

@@ -5,6 +5,7 @@ this host is directly attached to - it has no way to reach beyond the LAN."""
 import ipaddress
 import socket
 import subprocess
+import threading
 import time
 
 from scapy.all import ARP, Ether, srp, conf
@@ -16,6 +17,38 @@ COMMON_PORTS = {
     515: "lpd", 548: "afp", 631: "ipp", 3389: "rdp", 8008: "cast",
     8009: "cast", 8080: "http-alt", 9100: "jetdirect", 32400: "plex",
 }
+
+# Shared across the background loop and any manually-triggered scan (e.g. the
+# dashboard's "Scan now" button), so the two never run an ARP sweep at once
+# and the UI can poll whether a scan is in progress right now.
+_scan_lock = threading.Lock()
+status = {"running": False, "last_started": None, "last_finished": None, "last_error": None}
+
+
+def run_scan(db, mdns_names=None, dhcp_vendor=None, blocking=False):
+    """Starts a scan in a background thread unless one is already running.
+    Returns True if a scan was (or already is) in progress."""
+    if status["running"]:
+        return True
+    if blocking:
+        _run_locked(db, mdns_names, dhcp_vendor)
+        return True
+    threading.Thread(target=_run_locked, args=(db, mdns_names, dhcp_vendor), daemon=True).start()
+    return True
+
+
+def _run_locked(db, mdns_names, dhcp_vendor):
+    if not _scan_lock.acquire(blocking=False):
+        return
+    status.update(running=True, last_started=time.time(), last_error=None)
+    try:
+        scan_once(db, mdns_names=mdns_names, dhcp_vendor=dhcp_vendor)
+    except Exception as exc:
+        status["last_error"] = str(exc)
+        db.add_event("error", "", f"Scan error: {exc}")
+    finally:
+        status.update(running=False, last_finished=time.time())
+        _scan_lock.release()
 
 
 def local_networks():

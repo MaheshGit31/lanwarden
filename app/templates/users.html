@@ -3,25 +3,25 @@
 {% block content %}
 <div class="card">
   <div class="hd">Add a user</div>
-  <form method="post" style="padding:16px" class="row">
+  <form method="post" style="padding:18px" class="row">
     <input name="name" placeholder="Name" required style="max-width:240px">
     <button class="btn primary" type="submit">Add</button>
   </form>
 </div>
 {% for u in users %}
 <div class="card">
-  <div class="hd">{{ u.name }} &middot; {{ u.devices | length }} device(s)</div>
+  <div class="hd">{{ u.name }} <span class="hint">{{ u.devices | length }} device(s)</span></div>
   {% for d in u.devices %}
-  <a class="device-row" href="/device/{{ d.mac }}">
+  <a class="resp-card" href="/device/{{ d.mac }}">
     <span class="dot {{ 'on' if d.online else 'off' }}"></span>
-    <span class="icon">{{ d | icon }}</span>
-    <span class="device-main"><div class="device-name">{{ d.name or d.hostname or d.ip }}</div></span>
+    <span class="resp-icon" style="--accent: {{ d | catcolor }}">{{ d | icon }}</span>
+    <span class="resp-main"><div class="resp-name">{{ d.name or d.hostname or d.ip }}</div></span>
   </a>
   {% else %}
-  <div class="device-row">No devices assigned yet.</div>
+  <div class="empty-state">No devices assigned yet.</div>
   {% endfor %}
 </div>
 {% else %}
-<div class="card"><div class="device-row">No users yet - add one above, then assign devices to them from each device's page.</div></div>
+<div class="card"><div class="empty-state">No users yet - add one above, then assign devices to them from each device's page.</div></div>
 {% endfor %}
 {% endblock %}
